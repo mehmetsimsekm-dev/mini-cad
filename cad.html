@@ -32,21 +32,28 @@ const status=t=>$('status').textContent=t;
 function clone(x){return JSON.parse(JSON.stringify(x))}
 function pairsFrom(text){let a=text.replace(/\r/g,'').split('\n');if(a[a.length-1]==='')a.pop();let p=[];for(let i=0;i+1<a.length;i+=2){let code=Number(a[i].trim());if(Number.isFinite(code))p.push({c:code,v:a[i+1]});}return p}
 // Read-only extended geometry previews; original DXF records remain intact.
-let previewBlocks=new Map();
+let previewBlocks=new Map(), layer83=new Map(), types83=new Map();
 function records81(p){let out=[],r=[];for(const g of p){if(g.c===0){if(r.length)out.push(r);r=[]}r.push(g)}if(r.length)out.push(r);return out}
 function value81(r,c,d=0){return r.find(g=>g.c===c)?.v??d}
 function points81(r,c=10){let a=[];for(let i=0;i<r.length;i++)if(r[i].c===c){let j=i+1;while(j<r.length&&r[j].c!==c&&r[j].c!==c+10)j++;if(r[j]?.c===c+10){let x=+r[i].v,y=+r[j].v;if(Number.isFinite(x)&&Number.isFinite(y))a.push({x,y})}}return a}
-function preview81(r,depth=0){let t=String(r[0].v).trim(),n=(c,d=0)=>+value81(r,c,d),p=points81(r),a=p[0],b=points81(r,11)[0],paths=[],bad=false,label='';
+function style83(r,parent={}){let layer=String(value81(r,8,'0')).trim(),l=layer83.get(layer.toUpperCase())||{},name=String(value81(r,6,'BYLAYER')).trim().toUpperCase();if(name==='BYLAYER')name=layer==='0'&&parent.name?parent.name:l.name||'CONTINUOUS';if(name==='BYBLOCK')name=parent.name||'CONTINUOUS';let c=+value81(r,62,256);if(c===256)c=l.color||7;if(c===0)c=parent.c||7;return {name,c,ls:Math.abs(+value81(r,48,1))||1,hidden:c<0||l.color<0};}
+function paint83(st,bad=false){let colors={1:'#ff5555',2:'#ffff00',3:'#55ee55',4:'#55eeee',5:'#6688ff',6:'#ff66ff',7:'#d1d5db',8:'#808080',9:'#b0b0b0'};ctx.strokeStyle=ctx.fillStyle=bad?'#ffe000':colors[Math.abs(st.c)]||'#d1d5db';let d=types83.get(st.name)||[];ctx.setLineDash(bad?[5,3]:d.map(v=>Math.max(1,Math.abs(v)*scale*st.ls)));}
+function preview81(r,depth=0,parent={}){let t=String(r[0].v).trim(),n=(c,d=0)=>+value81(r,c,d),p=points81(r),a=p[0],b=points81(r,11)[0],paths=[],texts=[],fills=[],parts=[],bad=false,st=style83(r,parent);if(st.hidden)return {paths,texts,fills,parts,bad,st};
 if(t==='LINE'&&a&&b)paths=[[a,b]];
 else if(['CIRCLE','ARC','ELLIPSE'].includes(t)&&a){let u=t==='ELLIPSE'?b:{x:n(40),y:0};if(u){let ratio=t==='ELLIPSE'?n(40):1,start=t==='ARC'?n(50)*Math.PI/180:t==='ELLIPSE'?n(41):0,end=t==='ARC'?n(51)*Math.PI/180:t==='ELLIPSE'?n(42,2*Math.PI):2*Math.PI;while(end<start)end+=2*Math.PI;paths=[Array.from({length:129},(_,i)=>{let z=start+(end-start)*i/128;return {x:a.x+u.x*Math.cos(z)-u.y*ratio*Math.sin(z),y:a.y+u.y*Math.cos(z)+u.x*ratio*Math.sin(z)}})]}}
-else if(t==='LWPOLYLINE'||t==='POLYLINE'){if(t==='POLYLINE')bad=true;let vs=p.map((v,i)=>({...v,bulge:0}));if(t==='LWPOLYLINE'){let k=-1;for(let g of r){if(g.c===10)k++;if(g.c===42&&vs[k])vs[k].bulge=+g.v}}let closed=n(70)&1;for(let i=0;i<vs.length-(closed?0:1);i++)paths.push(bulgePoints(vs[i],vs[(i+1)%vs.length],vs[i].bulge))}
-else if(['SOLID','TRACE','3DFACE'].includes(t)){let v=[a,b,points81(r,13)[0],points81(r,12)[0]].filter(Boolean);if(v.length)paths=[[...v,v[0]]]}
-else if(['INSERT','DIMENSION'].includes(t)&&depth<8){let block=previewBlocks.get(String(value81(r,2,'' )).toUpperCase());if(block){let angle=t==='INSERT'?n(50)*Math.PI/180:0,sx=t==='INSERT'?n(41,1):1,sy=t==='INSERT'?n(42,1):1,origin=t==='INSERT'?(a||{x:0,y:0}):{x:0,y:0};for(let child of block.items){let z=preview81(child,depth+1);bad||=z.bad;for(let line of z.paths)paths.push(line.map(v=>{let x=(v.x-block.base.x)*sx,y=(v.y-block.base.y)*sy;return {x:origin.x+x*Math.cos(angle)-y*Math.sin(angle),y:origin.y+x*Math.sin(angle)+y*Math.cos(angle)}}))}}else bad=true}
-else if(['MTEXT','TEXT','ATTRIB','ATTDEF'].includes(t)&&a){label=String(value81(r,1,''));bad=true;paths=[[a,{x:a.x+Math.max(1,n(40,2.5))*Math.max(1,label.length)*.6,y:a.y}]]}
-else {bad=true;let v=t==='SPLINE'?(points81(r,11).length?points81(r,11):p):p;if(v.length>1)paths=[v];else if(a)paths=[[a]]}
-if(!paths.length)bad=true;return {paths,bad,label};}
-function setup81(p){previewBlocks=new Map();let block=null;for(let r of records81(p)){let t=String(r[0].v).trim();if(t==='BLOCK'){block={base:points81(r)[0]||{x:0,y:0},items:[]};previewBlocks.set(String(value81(r,2,'')).toUpperCase(),block)}else if(t==='ENDBLK')block=null;else if(block)block.items.push(r)}}
-function draw81(e){let z=e.preview;ctx.save();ctx.strokeStyle=z.bad?'#ffe000':'#d1d5db';ctx.fillStyle=ctx.strokeStyle;ctx.setLineDash(z.bad?[5,3]:[]);for(let line of z.paths){if(line.length>1)path(line);else if(line.length){let p=screen(line[0]);ctx.beginPath();ctx.moveTo(p.x-6,p.y-6);ctx.lineTo(p.x+6,p.y+6);ctx.moveTo(p.x+6,p.y-6);ctx.lineTo(p.x-6,p.y+6);ctx.stroke()}}if(z.label&&z.paths[0]?.[0]){let p=screen(z.paths[0][0]);ctx.font='12px sans-serif';ctx.fillText(z.label,p.x,p.y)}ctx.restore()}
+else if(t==='LWPOLYLINE'){let vs=p.map(v=>({...v,bulge:0})),k=-1;for(let g of r){if(g.c===10)k++;if(g.c===42&&vs[k])vs[k].bulge=+g.v}let closed=n(70)&1;for(let i=0;i<vs.length-(closed?0:1);i++)paths.push(bulgePoints(vs[i],vs[(i+1)%vs.length],vs[i].bulge))}
+else if(['SOLID','TRACE','3DFACE'].includes(t)){let v=[a,b,points81(r,13)[0],points81(r,12)[0]].filter(Boolean);if(v.length>=3){paths=[[...v,v[0]]];if(t!=='3DFACE')fills=[v]}else bad=true}
+else if(['INSERT','DIMENSION'].includes(t)&&depth<12){let block=previewBlocks.get(String(value81(r,2,'')).trim().toUpperCase());if(block){let angle=t==='INSERT'?n(50)*Math.PI/180:0,sx=t==='INSERT'?n(41,1):1,sy=t==='INSERT'?n(42,1):1,origin=t==='INSERT'?(a||{x:0,y:0}):{x:0,y:0};let tr=v=>{let x=(v.x-block.base.x)*sx,y=(v.y-block.base.y)*sy;return {x:origin.x+x*Math.cos(angle)-y*Math.sin(angle),y:origin.y+x*Math.sin(angle)+y*Math.cos(angle)}};function transform(z){return {...z,paths:z.paths.map(l=>l.map(tr)),fills:z.fills.map(l=>l.map(tr)),texts:z.texts.map(q=>({...q,p:tr(q.p),h:q.h*Math.abs(sy),angle:q.angle+angle})),parts:z.parts.map(transform)}}for(let child of block.items){let z=transform(preview81(child,depth+1,st));parts.push(z);bad||=z.bad}}else bad=true}
+else if(['MTEXT','TEXT','ATTRIB','ATTDEF'].includes(t)&&a){let text=r.filter(g=>g.c===1||g.c===3).map(g=>g.v).join('').replace(/\\P/g,'\n').replace(/\\[A-Za-z][^;]*;/g,'').replace(/[{}]/g,'').replace(/%%d/gi,'°').replace(/%%c/gi,'Ø').replace(/%%p/gi,'±');let angle=n(50)*Math.PI/180;if(t==='MTEXT'&&b&&Math.hypot(b.x,b.y)>0)angle=Math.atan2(b.y,b.x);texts=[{p:a,text,h:Math.abs(n(40,2.5))||2.5,angle,attach:t==='MTEXT'?n(71,1):0}];}
+else if(t==='LEADER'){if(p.length>1)paths=[p];else bad=true}
+else if(t==='HATCH'){bad=true;/* no invented boundaries: only explicit polyline loops */let loops=[];for(let i=0;i<r.length;i++)if(r[i].c===92&&(Number(r[i].v)&2)){let j=i+1;while(j<r.length&&r[j].c!==92&&r[j].c!==97)j++;let v=points81(r.slice(i+1,j));if(v.length>2)loops.push([...v,v[0]])}paths=loops;}
+else if(t==='SPLINE'){bad=true;let v=points81(r,11);if(v.length>1)paths=[v];}
+else if(t==='POINT'){if(a)paths=[[a]];else bad=true}
+else if(t==='SEQEND'||t==='ENDBLK'){}else bad=true;
+return {paths,texts,fills,parts,bad,st};}
+function setup81(p){previewBlocks=new Map();layer83=new Map();types83=new Map();let block=null;for(let r of records81(p)){let t=String(r[0].v).trim();if(t==='LTYPE')types83.set(String(value81(r,2,'')).trim().toUpperCase(),r.filter(g=>g.c===49).map(g=>+g.v));if(t==='LAYER')layer83.set(String(value81(r,2,'')).trim().toUpperCase(),{name:String(value81(r,6,'CONTINUOUS')).trim().toUpperCase(),color:+value81(r,62,7)});if(t==='BLOCK'){block={base:points81(r)[0]||{x:0,y:0},items:[]};previewBlocks.set(String(value81(r,2,'')).trim().toUpperCase(),block)}else if(t==='ENDBLK')block=null;else if(block)block.items.push(r)}}
+function draw81(e){function render(z){ctx.save();paint83(z.st,z.bad&&!z.parts.length);for(let line of z.paths)if(line.length>1)path(line);for(let v of z.fills){ctx.beginPath();v.forEach((q,i)=>{let p=screen(q);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)});ctx.closePath();ctx.fill()}for(let q of z.texts){let p=screen(q.p),h=Math.max(1,q.h*scale);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-q.angle);ctx.font=h+'px sans-serif';ctx.textAlign=q.attach%3===2?'center':q.attach%3===0&&q.attach?'right':'left';ctx.textBaseline=q.attach?'top':'alphabetic';q.text.split('\n').forEach((l,i)=>ctx.fillText(l,0,i*h*1.2));ctx.restore()}for(let child of z.parts)render(child);ctx.restore()}render(e.preview)}
+function bounds83(z){return [...z.paths.flat(),...z.texts.map(t=>t.p),...z.parts.flatMap(bounds83)]}
 function parse(text){
  const p=pairsFrom(text); rawLines=p; setup81(p); entities=[]; let inEnt=false,rec=[];
  const flush=()=>{if(!rec.length)return;let type=String(rec[0].v).trim().toUpperCase();let e={type,groups:clone(rec),layer:(rec.find(x=>x.c===8)||{v:'0'}).v,deleted:false};
@@ -57,7 +64,7 @@ function parse(text){
  else if(type==='TEXT'){e.center={x:vals(10)[0],y:vals(20)[0]};e.height=vals(40)[0]||2.5;e.text=(rec.find(x=>x.c===1)||{v:''}).v;}else if(type==='POINT'){e.center={x:vals(10)[0],y:vals(20)[0]};}
  else {e.unsupported=true;e.preview=preview81(rec);}
  if(['LINE','CIRCLE','ARC','LWPOLYLINE','POINT'].includes(type))e.valid=true;
- entities.push(e);rec=[];
+ e.style83=style83(rec);entities.push(e);rec=[];
  };
  for(const q of p){
  if(q.c===0 && String(q.v).trim().toUpperCase()==='ENDSEC'){
@@ -79,7 +86,7 @@ function resize(){let r=stage.getBoundingClientRect(),dpr=(devicePixelRatio||1);
 new ResizeObserver(resize).observe(stage);
 function world(x,y){return {x:(x-ox)/scale,y:(oy-y)/scale}}
 function screen(p){return {x:ox+p.x*scale,y:oy-p.y*scale}}
-function fit(){refreshDimensions();let pts=[];for(let e of entities){if(e.deleted||e.sourceMissing)continue;if(e.pts)pts.push(...e.pts);if(e.center){let r=e.r||0;pts.push({x:e.center.x-r,y:e.center.y-r},{x:e.center.x+r,y:e.center.y+r})}if(e.vertices)pts.push(...e.vertices);if(e.preview)for(let line of e.preview.paths)for(let v of line)pts.push(v)}
+function fit(){refreshDimensions();let pts=[];for(let e of entities){if(e.deleted||e.sourceMissing)continue;if(e.pts)pts.push(...e.pts);if(e.center){let r=e.r||0;pts.push({x:e.center.x-r,y:e.center.y-r},{x:e.center.x+r,y:e.center.y+r})}if(e.vertices)pts.push(...e.vertices);if(e.preview)pts.push(...bounds83(e.preview))}
 if(!pts.length){scale=1;ox=W/2;oy=H/2;draw();return}
 let minx=Infinity,maxx=-Infinity,miny=Infinity,maxy=-Infinity;for(let p of pts){if(!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;minx=Math.min(minx,p.x);maxx=Math.max(maxx,p.x);miny=Math.min(miny,p.y);maxy=Math.max(maxy,p.y)}if(!Number.isFinite(minx))return;let dx=maxx-minx||1,dy=maxy-miny||1;scale=Math.min((W-60)/dx,(H-60)/dy);scale=Math.max(.00001,Math.min(scale,10000));ox=W/2-(minx+maxx)/2*scale;oy=H/2+(miny+maxy)/2*scale;draw()}
 function bulgePoints(a,b,bulge){if(!bulge)return [a,b];let theta=4*Math.atan(bulge),dx=b.x-a.x,dy=b.y-a.y,ch=Math.hypot(dx,dy),r=ch/(2*Math.sin(Math.abs(theta)/2));let mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2},h=ch/(2*Math.tan(theta/2));let nx=-dy/ch,ny=dx/ch,c={x:mid.x+nx*h,y:mid.y+ny*h};let start=Math.atan2(a.y-c.y,a.x-c.x),n=Math.min(2048,Math.max(8,Math.ceil(Math.abs(theta)*Math.max(r*scale,1)/7))),out=[];for(let i=0;i<=n;i++){let t=start+theta*i/n;out.push({x:c.x+r*Math.cos(t),y:c.y+r*Math.sin(t)})}return out}
@@ -90,9 +97,9 @@ function draw(){if(!ctx)return;refreshDimensions();ctx.clearRect(0,0,W,H);ctx.fi
  let step=gridStep();let left=world(0,H).x,right=world(W,0).x,bottom=world(0,H).y,top=world(0,0).y;
  ctx.lineWidth=1;ctx.strokeStyle='#172338';ctx.beginPath();for(let x=Math.ceil(left/step)*step;x<right;x+=step){let s=screen({x,y:0});ctx.moveTo(s.x,0);ctx.lineTo(s.x,H)}for(let y=Math.ceil(bottom/step)*step;y<top;y+=step){let s=screen({x:0,y});ctx.moveTo(0,s.y);ctx.lineTo(W,s.y)}if(gridOn)ctx.stroke();
  entities.forEach((e,i)=>{if(e.deleted||e.sourceMissing||hiddenTypes.has(treeType(e)))return;ctx.strokeStyle=(i===selected||multi.has(i))?'#f59e0b':e.layer==='DIM'?'#65ef75':'#d1d5db';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=(i===selected||multi.has(i))?2.8:1.5;
- if(e.preview){draw81(e);return}if(e.type==='LINE')path(e.pts);else if(e.type==='CIRCLE'){let s=screen(e.center);ctx.beginPath();ctx.arc(s.x,s.y,e.r*scale,0,Math.PI*2);ctx.stroke()}else if(e.type==='ARC')path(arcPts(e));else if(e.type==='LWPOLYLINE'){let pts=[];for(let j=0;j<e.vertices.length-(e.closed?0:1);j++){let a=e.vertices[j],b=e.vertices[(j+1)%e.vertices.length];let seg=bulgePoints(a,b,a.bulge);pts.push(...(j?seg.slice(1):seg))}path(pts,e.closed)}else if(e.type==='TEXT'){let s=screen(e.center);ctx.font=`${Math.max(8,e.height*scale)}px sans-serif`;ctx.fillText(e.text,s.x,s.y)}else if(e.type==='POINT'){let s=screen(e.center);ctx.beginPath();ctx.arc(s.x,s.y,3,0,Math.PI*2);ctx.fill()}
+ ctx.setLineDash([]);if(e.style83?.hidden)return;if(e.style83&&i!==selected&&!multi.has(i)&&e.layer!=='DIM')paint83(e.style83);if(e.preview){draw81(e);ctx.setLineDash([]);return}if(e.type==='LINE')path(e.pts);else if(e.type==='CIRCLE'){let s=screen(e.center);ctx.beginPath();ctx.arc(s.x,s.y,e.r*scale,0,Math.PI*2);ctx.stroke()}else if(e.type==='ARC')path(arcPts(e));else if(e.type==='LWPOLYLINE'){let pts=[];for(let j=0;j<e.vertices.length-(e.closed?0:1);j++){let a=e.vertices[j],b=e.vertices[(j+1)%e.vertices.length];let seg=bulgePoints(a,b,a.bulge);pts.push(...(j?seg.slice(1):seg))}path(pts,e.closed)}else if(e.type==='TEXT'){let s=screen(e.center);ctx.font=`${Math.max(8,e.height*scale)}px sans-serif`;ctx.fillText(e.text,s.x,s.y)}else if(e.type==='POINT'){let s=screen(e.center);ctx.beginPath();ctx.arc(s.x,s.y,3,0,Math.PI*2);ctx.fill()}
  });
- if(drag?.free){ctx.strokeStyle='#22c55e';path(drag.pts)} if(pending.length>1&&mode==='poly'){ctx.strokeStyle='#22c55e';path(pending)}
+ ctx.setLineDash([]);if(drag?.free){ctx.strokeStyle='#22c55e';path(drag.pts)} if(pending.length>1&&mode==='poly'){ctx.strokeStyle='#22c55e';path(pending)}
  $('undo').disabled=!history.length;$('redo').disabled=!future.length;document.querySelector('[data-go=pan]').classList.toggle('active',mode==='pan');updateTree();ctx.strokeStyle='#ef4444';ctx.beginPath();ctx.moveTo(22,H-22);ctx.lineTo(54,H-22);ctx.stroke();ctx.strokeStyle='#22c55e';ctx.beginPath();ctx.moveTo(22,H-22);ctx.lineTo(22,H-54);ctx.stroke();ctx.fillStyle='#fff';ctx.font='12px sans-serif';ctx.fillText('X',57,H-18);ctx.fillText('Y',18,H-58);if(lineStart){let s=screen(lineStart);ctx.fillStyle='#22c55e';ctx.beginPath();ctx.arc(s.x,s.y,5,0,Math.PI*2);ctx.fill()}
 }
 function gridStep(){let raw=80/scale,p=Math.pow(10,Math.floor(Math.log10(raw)));for(let m of [1,2,5,10])if(m*p>=raw)return m*p;return 10*p}
@@ -346,13 +353,13 @@ $('file').onchange=async ev=>{
  text=typeof converted==='string'?converted:new TextDecoder().decode(converted);
  text=text.replace(/\0+$/,'').trimEnd();
  if(!/ENTITIES/i.test(text)||!/EOF\s*$/i.test(text))throw Error('Geçerli ASCII DXF alınamadı; çıktı uzunluğu '+text.length);
- if(!confirm('DWG deneysel olarak DXF biçimine dönüştürülecek. Bloklar, ölçüler ve özel nesneler eksik görünebilir. Orijinal DWG değiştirilmeyecek. Devam edilsin mi?'))return;
+ 
  }else{text=await f.text();}
  fileName=f.name.replace(/\.dwg$/i,'.dxf'); parse(text);
  if(/\.dwg$/i.test(f.name)){
  const unsupported=entities.filter(e=>e.preview?.bad).length; const report={};for(let e of entities)if(e.preview?.bad)report[e.type]=(report[e.type]||0)+1;
  status('DWG içe aktarıldı • '+entities.length+' öğe • '+unsupported+' desteklenmeyen • DXF kayıt');
- if(unsupported)alert('Sarı / yaklaşık veya konumsuz nesneler: '+JSON.stringify(report)+'\nKonumu bulunamayanlar yalnızca raporda görünür.');
+ if(unsupported)alert('Yaklaşık veya görüntülenemeyen nesneler: '+JSON.stringify(report)+'\nKonumu bulunamayanlar yalnızca raporda görünür.');
  }
  }catch(e){status('Dosya açılamadı: '+e.message);alert('Dosya açılamadı: '+e.message);}
  finally{dwgBusy=false;$('open').disabled=false;}

@@ -1,1 +1,1 @@
-MiniCAD Manufacturing 8.2 — index.html içinde gömülü iki mevcut motor; ortak dosya seçici. Ayrı HTML adresleri kullanılmaz. Eski cad.html ve step.html yayınlama uyumluluğu için pakette tutulmuştur. STEP düzenleme yaklaşık mesh/STL; gerçek katı düzenleme ve sac açınımı henüz yok. GitHub Pages mevcut başarılı workflow korunmalı.
+MiniCAD 8.3 — DWG görüntüleme revizyonu. Mevcut pages.yml korunur. HATCH ve SPLINE kısmi; özel nesneler raporlanır. STEP motoru değişmedi. Desteklenmeyen nesnelerde DXF kaydı engellenir.
