@@ -340,8 +340,8 @@ $('file').onchange=async ev=>{
  let text;
  if(/\.dwg$/i.test(f.name)){
  status('DWG motoru yükleniyor…');
- const {LibreDwg}=await import('./dwg-engine/dist/libredwg-web.js');
- const engine=await LibreDwg.create(new URL('./dwg-engine/wasm/',location.href).href);
+ const {LibreDwg}=await import(new URL('./dwg-engine/dist/libredwg-web.js',document.baseURI).href);
+ const engine=await LibreDwg.create(new URL('./dwg-engine/wasm/',document.baseURI).href);
  const bytes=await f.arrayBuffer();
  const signature=new TextDecoder().decode(bytes.slice(0,6));
  if(!/^AC[0-9]{4}$/.test(signature))throw Error('DWG başlığı geçersiz: '+signature);
@@ -364,6 +364,7 @@ $('file').onchange=async ev=>{
  }catch(e){status('Dosya açılamadı: '+e.message);alert('Dosya açılamadı: '+e.message);}
  finally{dwgBusy=false;$('open').disabled=false;}
 };
+window.miniOpen=f=>$('file').onchange({target:{files:[f],value:''}});
 resize();newDrawing();document.querySelector('[data-tab="1"]').click();
 })();
-</script><script>window.addEventListener('message',e=>{if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='minicad-open')return;const input=document.getElementById('file');if(!input||!e.data.file)return;try{const dt=new DataTransfer();dt.items.add(e.data.file);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));}catch(err){alert('Dosyayı çalışma ekranındaki Aç düğmesiyle seçin: '+err.message)}});</script></body></html>
+</script></body></html>
