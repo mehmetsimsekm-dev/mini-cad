@@ -1,3 +1,1 @@
-MiniCAD 8.3 — DWG görüntüleme revizyonu. Mevcut pages.yml korunur. HATCH ve SPLINE kısmi; özel nesneler raporlanır. STEP motoru değişmedi. Desteklenmeyen nesnelerde DXF kaydı engellenir.
-
-8.4: Dosya aktarımı miniOpen bağlantısı ve srcdoc DWG motor adresi düzeltildi.
+MiniCAD 8.5: DXF kod sayfası, tek işlem komutları, 5 derece uç yakalama ve ham tıklama ile sabit uç. STEP motoru değiştirilmedi. pages.yml değiştirmeyin.
