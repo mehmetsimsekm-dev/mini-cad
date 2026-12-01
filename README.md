@@ -1,1 +1,2 @@
-# mini-cad
+# MiniCAD 8.0
+MiniCAD 7.2 ve MiniSTEP V3 ayrı çalışma ekranlarında korunmuştur. Ortak Dosya aç düğmesi uzantıya göre yönlendirir. Her ekran kendi kaydetme araçlarını kullanır. GitHub Pages Source: GitHub Actions. Gizli .github klasörünü de yükleyin. DWG motoru workflow ile kurulur. STEP motoru CDN üzerinden yüklenir; internet gerekir. DWG içe aktarma deneysel ve DXF çıktılıdır. STEP düzenleme üçgen ağ üzerindedir, STL çıktısı verir; düzenlenmiş STEP kaydetmez. Tarayıcı/iPad testi yapılmamıştır.
