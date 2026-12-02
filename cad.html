@@ -422,4 +422,6 @@ print86('MiniCAD 8.8 • Komut bekleniyor');
 window.miniOpen=f=>$('file').onchange({target:{files:[f],value:''}});
 resize();newDrawing();document.querySelector('[data-tab="1"]').click();
 })();
+
+window.sketch90=()=>{let ids=new Set([selected,...multi].filter(i=>i>=0)),paths=[],skipped=0;for(let [i,e] of entities.entries()){if(!visible(e)||e.layer==='DIM'||(ids.size&&!ids.has(i)))continue;let points=[],closed=false;const polar90=(a)=>({x:e.center.x+e.r*Math.cos(a),y:e.center.y+e.r*Math.sin(a)});if(e.type==='LINE')points=e.pts;else if(e.type==='CIRCLE'){closed=true;points=Array.from({length:180},(_,k)=>polar90(k*Math.PI/90))}else if(e.type==='ARC'){let a=e.start*Math.PI/180,b=e.end*Math.PI/180;while(b<a)b+=2*Math.PI;let n=Math.max(8,Math.ceil((b-a)*90/Math.PI));points=Array.from({length:n+1},(_,k)=>polar90(a+(b-a)*k/n))}else if(e.vertices){closed=!!e.closed;let vs=e.vertices;for(let k=0;k<vs.length-(closed?0:1);k++){let a=vs[k],b=vs[(k+1)%vs.length];let q=bulgePoints(a,b,a.bulge);points.push(...q.slice(0,-1))}if(!closed)points.push(vs.at(-1))}else{skipped++;continue}if(points.length>1)paths.push({points:points.map(q=>({x:q.x,y:q.y})),closed})}return {paths,skipped}};
 </script></body></html>
