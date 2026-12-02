@@ -1,1 +1,1 @@
-MiniCAD 9.1 — merkez ölçüleri düzenleme/sürükleme, yüzey seçimi ve ayrı yüzey çizimi. Yüzey Extrude ayrı üçgen ağ gövdesi üretir; boolean kesme, birleşim ve STEP yok. DXF ölçü ilişkileri oturum içindedir.
+MiniCAD 9.1.1 — yüzey sınırlarının 2D referans olarak aktarılması. STEP motoru değişmedi. Tüm dosyaları yükleyin.
