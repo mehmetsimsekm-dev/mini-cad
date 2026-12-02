@@ -1,4 +1,2 @@
-MiniCAD 8.8 — MOVE: ön seçim veya komut sonrası seçim, Enter/BİTİR ile onay, sürükleyerek taşıma. OSNAP: yeşil kare, uç/orta/merkez/kadran.
-
-
-9.0: 2D çizimden Extrude çalışma alanı. Seçim varsa seçilen geometriler, yoksa görünür çizimler aktarılır. Kapalı kontur, delik, düzlem, ters yön, STL ağ çıktısı. Gerçek B-rep/STEP yazımı henüz yok. Three.js CDN gerekir.
+MiniCAD 9.0.2
+Tüm dosyaları yükleyin. Extrude tüm görünür çizim geometrisini aktarır. Çalışma alanları sürüm numaralı ayrı HTML dosyalarından yüklenir.
