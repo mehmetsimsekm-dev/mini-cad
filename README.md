@@ -1,1 +1,1 @@
-MiniCAD 8.7: MOVE ön seçim, STRETCH çoklu geometri, bağlı dik kenar ölçü düzenleme. STEP motoru değişmedi. Tarayıcı testi yapılmadı.
+MiniCAD 8.8 — MOVE: ön seçim veya komut sonrası seçim, Enter/BİTİR ile onay, sürükleyerek taşıma. OSNAP: yeşil kare, uç/orta/merkez/kadran.
