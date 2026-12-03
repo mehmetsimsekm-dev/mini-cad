@@ -1,1 +1,1 @@
-MiniCAD 10.1: STEP ekranına renkli komutlar, model ağacı, komut satırı ve görünüm araçları eklendi. STEP düzenleme ağ önizlemesidir. Mevcut dwg-engine ve pages.yml dosyalarını koruyun.
+MiniCAD 10.2 — Kompakt 3D araçları ve STEP çift yönlü parça seçimi. Mevcut dwg-engine ve pages.yml korunmalıdır.
