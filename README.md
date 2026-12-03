@@ -1,2 +1,2 @@
-MiniCAD Manufacturing 10.4
-STEP ve katı modelleme: Komutlar ve Model ağacı bağımsız açılır/kapanır. Mevcut dwg-engine ve pages.yml korunmalıdır.
+MiniCAD Manufacturing 10.7
+STEP: mesh ve montaj ağacı isimleri kullanılır. İsimsiz gövdeler numaralı kalır. Mevcut dwg-engine ve pages.yml korunmalıdır.
