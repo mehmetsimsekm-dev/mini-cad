@@ -1,1 +1,1 @@
-MiniCAD 10.0 — 9.7 motoru korunarak renkli 3D arayüz, gövde listesi, komut satırı ve görünüm araçları eklendi. Görsel taslakta yer alan henüz uygulanmamış CAD komutları eklenmedi.
+MiniCAD 10.1: STEP ekranına renkli komutlar, model ağacı, komut satırı ve görünüm araçları eklendi. STEP düzenleme ağ önizlemesidir. Mevcut dwg-engine ve pages.yml dosyalarını koruyun.
